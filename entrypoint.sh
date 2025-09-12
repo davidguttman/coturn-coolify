@@ -9,10 +9,17 @@ if [[ -z "${AUTH_SECRET:-}" && ( -z "${TURN_USER:-}" || -z "${TURN_PASS:-}" ) ]]
   echo "Set AUTH_SECRET (dynamic) OR TURN_USER + TURN_PASS (static)"; exit 1
 fi
 
-# install acme.sh once, use LE
-if [ ! -d /root/.acme.sh ]; then
-  curl -s https://get.acme.sh | sh -s email="admin@${TURN_DOMAIN}"
-  ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt
+# install acme.sh once, use LE (tolerate missing cron by forcing install)
+if [ ! -x /root/.acme.sh/acme.sh ]; then
+  ( curl -s https://get.acme.sh | sh -s email="admin@${TURN_DOMAIN}" ) || true
+  if [ ! -x /root/.acme.sh/acme.sh ]; then
+    mkdir -p /root/.acme.sh
+    curl -sfL https://github.com/acmesh-official/acme.sh/archive/master.tar.gz \
+      | tar zx -C /root/.acme.sh --strip-components 1
+    /root/.acme.sh/acme.sh --install --home /root/.acme.sh \
+      --accountemail "admin@${TURN_DOMAIN}" --force
+  fi
+  /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt
 fi
 
 mkdir -p /certs
