@@ -9,10 +9,10 @@ RUN set -eux; \
     if command -v apt-get >/dev/null 2>&1; then \
       mkdir -p /var/lib/apt/lists/partial; \
       apt-get update; \
-      apt-get install -y --no-install-recommends curl ca-certificates bash socat; \
+      apt-get install -y --no-install-recommends curl ca-certificates bash socat procps coreutils; \
       rm -rf /var/lib/apt/lists/*; \
     elif command -v apk >/dev/null 2>&1; then \
-      apk add --no-cache curl bash socat ca-certificates; \
+      apk add --no-cache curl bash socat ca-certificates procps coreutils; \
       update-ca-certificates; \
     else \
       echo "No supported package manager found"; exit 1; \
