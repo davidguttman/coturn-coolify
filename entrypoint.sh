@@ -68,8 +68,8 @@ if [ ! -s /certs/fullchain.pem ] || [ ! -s /certs/privkey.pem ]; then
 fi
 
 # cron-style renew loop; HUP coturn on success
-(# Background: if initial issuance failed above, keep trying with backoff until success then HUP; also do regular renewals
 (
+  # Background: if initial issuance failed above, keep trying with backoff until success then HUP; also do regular renewals
   # If certs missing, poll for issuance every 60s until success
   if [ ! -s /certs/fullchain.pem ] || [ ! -s /certs/privkey.pem ]; then
     delay=60
