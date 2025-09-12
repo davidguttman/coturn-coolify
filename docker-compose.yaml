@@ -6,6 +6,10 @@ services:
     container_name: coturn
     restart: unless-stopped
     networks: [coolify]
+    environment:
+      # Ask Coolify to proxy this service on port 80 for the app's FQDN (set FQDN in UI)
+      - SERVICE_FQDN_WEB_80=/
+    # No proxy labels here. Attach FQDN to this app via Coolify UI.
 
     # Expose port 80 internally for ACME HTTP-01 (Traefik routes only the challenge path)
     expose:
