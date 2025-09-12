@@ -17,6 +17,7 @@ if [ ! -x /root/.acme.sh/acme.sh ]; then
   /root/.acme.sh/acme.sh --install --home /root/.acme.sh \
     --accountemail "admin@${TURN_DOMAIN}" --force
   /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt
+  /root/.acme.sh/acme.sh --register-account -m "admin@${TURN_DOMAIN}" --server letsencrypt || true
 fi
 
 mkdir -p /certs
@@ -27,7 +28,8 @@ issue_once() {
     -d "$TURN_DOMAIN" \
     --standalone --httpport 80 \
     --key-file /certs/privkey.pem \
-    --fullchain-file /certs/fullchain.pem
+    --fullchain-file /certs/fullchain.pem \
+    --server letsencrypt
 }
 
 if [ ! -s /certs/fullchain.pem ] || [ ! -s /certs/privkey.pem ]; then
