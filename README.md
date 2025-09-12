@@ -109,8 +109,9 @@ Open the following ports on your server:
 
 1. Traefik routes only ACME challenge requests (`/.well-known/acme-challenge/`) to the container's port 80
 2. The container uses acme.sh to obtain and renew Let's Encrypt certificates
-3. TURN server runs on standard ports (3478/5349) with automatic certificate reloading
-4. All configuration is injected at runtime from Coolify environment variables
+3. On first deploy, the entrypoint retries issuance for a few minutes; if it still can’t issue, coturn starts without TLS and a background loop keeps trying and reloads coturn on success
+4. TURN server runs on standard ports (3478/5349) with automatic certificate reloading
+5. All configuration is injected at runtime from Coolify environment variables
 
 ## Security Notes
 
