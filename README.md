@@ -41,8 +41,9 @@ services:
     labels:
       - "traefik.enable=true"
       # Route only the ACME challenge path over plain HTTP to this container:80
-      - "traefik.http.routers.turn-acme.rule=Host(`${TURN_DOMAIN}`) && PathPrefix(`/.well-known/acme-challenge/`)"
+      - "traefik.http.routers.turn-acme.rule=PathPrefix(`/.well-known/acme-challenge/`)"
       - "traefik.http.routers.turn-acme.entrypoints=http"
+      - "traefik.http.routers.turn-acme.priority=1000"
       - "traefik.http.services.turn-acme.loadbalancer.server.port=80"
 
 volumes:
@@ -88,6 +89,10 @@ Set these in Coolify → App → **Environment Variables**:
 
 Mark passwords and secrets as **Secret** in Coolify to mask them.
 
+### Optional Variables
+
+- `ACME_SERVER` - Set to `letsencrypt` (default) or `letsencrypt_test` to use the Let's Encrypt staging environment while validating routing. Switch back to `letsencrypt` before production issuance.
+
 ## 4) Firewall Configuration
 
 Open the following ports on your server:
@@ -101,6 +106,7 @@ Open the following ports on your server:
 
 * **Zero Configuration in Repository** - All settings managed through Coolify environment variables
 * **Automatic SSL Certificates** - Let's Encrypt HTTP-01 challenge via Traefik routing
+* **ACME Server Toggle** - Set `ACME_SERVER` to `letsencrypt_test` to validate routing against staging, then switch back to `letsencrypt`
 * **Auto-renewal** - Certificates renewed automatically with TURN server reload
 * **No Host Dependencies** - Fully containerized with no systemd hooks or cloud-specific requirements
 * **Flexible Authentication** - Supports both static credentials and dynamic secret modes

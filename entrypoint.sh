@@ -5,6 +5,9 @@ set -euo pipefail
 : "${PUBLIC_IP:?set PUBLIC_IP}"
 : "${REALM:?set REALM}"
 
+# ACME server: letsencrypt (prod) or letsencrypt_test (staging)
+ACME_SERVER="${ACME_SERVER:-letsencrypt}"
+
 if [[ -z "${AUTH_SECRET:-}" && ( -z "${TURN_USER:-}" || -z "${TURN_PASS:-}" ) ]]; then
   echo "Set AUTH_SECRET (dynamic) OR TURN_USER + TURN_PASS (static)"; exit 1
 fi
@@ -16,26 +19,38 @@ if [ ! -x /root/.acme.sh/acme.sh ]; then
     | tar zx -C /root/.acme.sh --strip-components 1
   /root/.acme.sh/acme.sh --install --home /root/.acme.sh \
     --accountemail "admin@${TURN_DOMAIN}" --force
-  /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt
-  /root/.acme.sh/acme.sh --register-account -m "admin@${TURN_DOMAIN}" --server letsencrypt || true
+  /root/.acme.sh/acme.sh --set-default-ca --server "$ACME_SERVER"
+  /root/.acme.sh/acme.sh --register-account -m "admin@${TURN_DOMAIN}" --server "$ACME_SERVER" || true
 fi
 
 mkdir -p /certs
 
 # Try initial issue with retries before starting coturn, to avoid TLS-missing start
 issue_once() {
+  tmp=$(mktemp)
+  set +e
   ~/.acme.sh/acme.sh --issue \
     -d "$TURN_DOMAIN" \
     --standalone --httpport 80 \
     --key-file /certs/privkey.pem \
     --fullchain-file /certs/fullchain.pem \
-    --server letsencrypt
+    --server "$ACME_SERVER" \
+    >"$tmp" 2>&1
+  rc=$?
+  cat "$tmp"
+  if grep -qi "rateLimited\|too many failed authorizations" "$tmp"; then
+    echo "Rate limited by Let's Encrypt. Backing off for 1 hour."
+    sleep 3700
+  fi
+  rm -f "$tmp"
+  set -e
+  return $rc
 }
 
 if [ ! -s /certs/fullchain.pem ] || [ ! -s /certs/privkey.pem ]; then
   echo "Attempting initial certificate issuance for $TURN_DOMAIN ..."
   attempts=0
-  max_attempts=30   # ~5 minutes total at 10s interval
+  max_attempts=3   # avoid hammering and hitting LE auth failure limits
   until issue_once; do
     attempts=$((attempts+1))
     if [ $attempts -ge $max_attempts ]; then
@@ -48,23 +63,26 @@ if [ ! -s /certs/fullchain.pem ] || [ ! -s /certs/privkey.pem ]; then
 fi
 
 # cron-style renew loop; HUP coturn on success
-# Background: if initial issuance failed above, keep trying until success then HUP; also do regular renewals
+(# Background: if initial issuance failed above, keep trying with backoff until success then HUP; also do regular renewals
 (
   # If certs missing, poll for issuance every 60s until success
   if [ ! -s /certs/fullchain.pem ] || [ ! -s /certs/privkey.pem ]; then
+    delay=60
     while true; do
       if issue_once; then
         echo "Certificate obtained in background; reloading coturn."
         pkill -HUP -x turnserver || true
         break
       fi
-      sleep 60
+      sleep "$delay"
+      # back off up to 15 minutes between attempts
+      if [ $delay -lt 900 ]; then delay=$((delay*2)); fi
     done
   fi
   # Regular cron-style renewal every 12h
   while true; do
     sleep 12h
-    ~/.acme.sh/acme.sh --cron --home ~/.acme.sh --server letsencrypt \
+    ~/.acme.sh/acme.sh --cron --home ~/.acme.sh --server "$ACME_SERVER" \
       && pkill -HUP -x turnserver || true
   done
 ) &
