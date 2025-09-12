@@ -7,33 +7,11 @@ services:
     restart: unless-stopped
     networks: [coolify]
 
-    # TURN ports (Traefik is NOT involved here)
-    ports:
-      - "3478:3478/udp"
-      - "3478:3478/tcp"
-      - "5349:5349/tcp"
-      - "49160-49200:49160-49200/udp"
-
     # Expose port 80 internally for ACME HTTP-01 (Traefik routes only the challenge path)
     expose:
       - "80"
 
-    # These are placeholders. Coolify will inject values from the UI.
-    environment:
-      TURN_DOMAIN: ${TURN_DOMAIN}
-      PUBLIC_IP: ${PUBLIC_IP}
-      REALM: ${REALM}
-      TURN_USER: ${TURN_USER}
-      TURN_PASS: ${TURN_PASS}
-      AUTH_SECRET: ${AUTH_SECRET}
-
-    volumes:
-      - turn-certs:/certs
-
     # No proxy labels here; Coolify manages proxying (Traefik/Caddy) itself.
-
-volumes:
-  turn-certs: {}
 
 networks:
   coolify:
