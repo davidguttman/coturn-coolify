@@ -26,23 +26,8 @@ fi
 
 mkdir -p /certs "$ACME_WEBROOT/.well-known/acme-challenge"
 
-# Start a minimal HTTP server on :80 that serves the current ACME token content on any path
-cat >/app/httpd.sh <<'EOSH'
-#!/usr/bin/env sh
-IFS='\n'
-read -r request_line || exit 0
-while read -r header && [ -n "$header" ]; do :; done
-dir="${ACME_WEBROOT}/.well-known/acme-challenge"
-file=$(ls -1 "$dir" 2>/dev/null | head -n1)
-if [ -n "$file" ] && [ -s "$dir/$file" ]; then
-  body=$(cat "$dir/$file")
-  printf "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: %s\r\nConnection: close\r\n\r\n%s" "$(printf %s "$body" | wc -c)" "$body"
-else
-  printf "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-fi
-EOSH
-chmod +x /app/httpd.sh
-socat -T 5 TCP-LISTEN:80,reuseaddr,fork EXEC:'/app/httpd.sh',pty,stderr &
+# Serve webroot on :80 using busybox httpd (proper HTTP/1.1)
+busybox httpd -f -p 80 -h "$ACME_WEBROOT" &
 
 # Try initial issue with retries before starting coturn, to avoid TLS-missing start
 issue_once() {
