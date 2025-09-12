@@ -5,6 +5,7 @@ services:
     build: .
     container_name: coturn
     restart: unless-stopped
+    networks: [coolify]
 
     # TURN ports (Traefik is NOT involved here)
     ports:
@@ -35,6 +36,11 @@ services:
       - "traefik.http.routers.turn-acme.rule=Host(`${TURN_DOMAIN}`) && PathPrefix(`/.well-known/acme-challenge/`)"
       - "traefik.http.routers.turn-acme.entrypoints=http"
       - "traefik.http.services.turn-acme.loadbalancer.server.port=80"
+      - "traefik.docker.network=coolify"
 
 volumes:
   turn-certs: {}
+
+networks:
+  coolify:
+    external: true
