@@ -9,7 +9,7 @@ RUN set -eux; \
     if command -v apt-get >/dev/null 2>&1; then \
       mkdir -p /var/lib/apt/lists/partial; \
       apt-get update; \
-      apt-get install -y --no-install-recommends curl ca-certificates bash socat procps coreutils; \
+      apt-get install -y --no-install-recommends curl ca-certificates bash socat procps coreutils busybox; \
       rm -rf /var/lib/apt/lists/*; \
     elif command -v apk >/dev/null 2>&1; then \
       apk add --no-cache curl bash socat ca-certificates procps coreutils; \

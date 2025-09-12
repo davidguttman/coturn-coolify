@@ -5,8 +5,9 @@ set -euo pipefail
 : "${PUBLIC_IP:?set PUBLIC_IP}"
 : "${REALM:?set REALM}"
 
-# ACME server: letsencrypt (prod) or letsencrypt_test (staging)
-ACME_SERVER="${ACME_SERVER:-letsencrypt}"
+# ACME config
+ACME_SERVER="${ACME_SERVER:-letsencrypt}"  # letsencrypt or letsencrypt_test
+ACME_WEBROOT="/var/www"
 
 if [[ -z "${AUTH_SECRET:-}" && ( -z "${TURN_USER:-}" || -z "${TURN_PASS:-}" ) ]]; then
   echo "Set AUTH_SECRET (dynamic) OR TURN_USER + TURN_PASS (static)"; exit 1
@@ -23,7 +24,11 @@ if [ ! -x /root/.acme.sh/acme.sh ]; then
   /root/.acme.sh/acme.sh --register-account -m "admin@${TURN_DOMAIN}" --server "$ACME_SERVER" || true
 fi
 
-mkdir -p /certs
+mkdir -p /certs "$ACME_WEBROOT/.well-known/acme-challenge"
+
+# Start a tiny static HTTP server to serve webroot consistently on :80
+# This avoids proxy path-mangling issues with ephemeral standalone servers
+busybox httpd -f -p 80 -h "$ACME_WEBROOT" &
 
 # Try initial issue with retries before starting coturn, to avoid TLS-missing start
 issue_once() {
@@ -31,7 +36,7 @@ issue_once() {
   set +e
   ~/.acme.sh/acme.sh --issue \
     -d "$TURN_DOMAIN" \
-    --standalone --httpport 80 \
+    --webroot "$ACME_WEBROOT" \
     --key-file /certs/privkey.pem \
     --fullchain-file /certs/fullchain.pem \
     --server "$ACME_SERVER" \

@@ -38,13 +38,7 @@ services:
     volumes:
       - turn-certs:/certs
 
-    labels:
-      - "traefik.enable=true"
-      # Route only the ACME challenge path over plain HTTP to this container:80
-      - "traefik.http.routers.turn-acme.rule=PathPrefix(`/.well-known/acme-challenge/`)"
-      - "traefik.http.routers.turn-acme.entrypoints=http"
-      - "traefik.http.routers.turn-acme.priority=1000"
-      - "traefik.http.services.turn-acme.loadbalancer.server.port=80"
+    # No proxy labels needed here; Coolify manages proxying.
 
 volumes:
   turn-certs: {}

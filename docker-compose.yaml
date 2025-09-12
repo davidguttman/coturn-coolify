@@ -30,15 +30,7 @@ services:
     volumes:
       - turn-certs:/certs
 
-    labels:
-      - "traefik.enable=true"
-      # Route only the ACME challenge path over plain HTTP to this container:80
-      # Use path-only rule to avoid env expansion issues in Coolify
-      - "traefik.http.routers.turn-acme.rule=PathPrefix(`/.well-known/acme-challenge/`)"
-      - "traefik.http.routers.turn-acme.entrypoints=http"
-      - "traefik.http.routers.turn-acme.priority=1000"
-      - "traefik.http.services.turn-acme.loadbalancer.server.port=80"
-      - "traefik.docker.network=coolify"
+    # No proxy labels here; Coolify manages proxying (Traefik/Caddy) itself.
 
 volumes:
   turn-certs: {}
