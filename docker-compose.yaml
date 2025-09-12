@@ -6,16 +6,20 @@ services:
     container_name: coturn
     restart: unless-stopped
     networks: [coolify]
+    # TURN ports
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+
     environment:
-      # Ask Coolify to proxy this service on port 80 for the app's FQDN (set FQDN in UI)
-      - SERVICE_FQDN_WEB_80=/
-    # No proxy labels here. Attach FQDN to this app via Coolify UI.
+      - PUBLIC_IP=${PUBLIC_IP:?}
+      - REALM=${REALM:?}
+      - AUTH_SECRET=${AUTH_SECRET:-}
+      - TURN_USER=${TURN_USER:-}
+      - TURN_PASS=${TURN_PASS:-}
 
-    # Expose port 80 internally for ACME HTTP-01 (Traefik routes only the challenge path)
-    expose:
-      - "80"
-
-    # No proxy labels here; Coolify manages proxying (Traefik/Caddy) itself.
+    # No proxy labels here; Coolify manages proxying. This service is not an HTTP app.
 
 networks:
   coolify:
