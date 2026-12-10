@@ -28,5 +28,5 @@ else
     /etc/turnserver.conf
 fi
 
-exec turnserver -c /etc/turnserver.conf --no-cli --log-file=stdout
+exec turnserver -c /etc/turnserver.conf --log-file=stdout
 

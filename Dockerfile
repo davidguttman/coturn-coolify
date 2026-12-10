@@ -1,4 +1,4 @@
-FROM coturn/coturn:latest
+FROM coturn/coturn:4.19.2-r0
 
 USER root
 WORKDIR /app
